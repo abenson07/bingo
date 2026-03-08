@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum PlayerRole {
+  HOST
+  PLAYER
+}
+
+model GameSession {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  hostToken   String
+  status      SessionStatus @default(OPEN)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  players     Player[]
+  calledItems CalledItem[]
+}
+
+model Player {
+  id          String      @id @default(cuid())
+  sessionId   String
+  displayName String
+  role        PlayerRole  @default(PLAYER)
+  joinedAt    DateTime    @default(now())
+  session     GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model CalledItem {
+  id               String      @id @default(cuid())
+  sessionId        String
+  value            Int
+  calledAt         DateTime    @default(now())
+  calledByPlayerId String?
+  session          GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, value])
+}
